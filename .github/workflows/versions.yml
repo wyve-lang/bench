@@ -5,7 +5,7 @@ jobs:
   time:
     runs-on: ubuntu-24.04-arm
     strategy: {fail-fast: false, matrix: {n: [1, 2, 3]}}
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -15,16 +15,16 @@ jobs:
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           lscpu | grep 'Model name'; clang --version | sed -n 1p
-          gh release download v0.9.1 -R wyve-lang/wyve -p "wyvec-linux-arm64.tar.xz"; tar xf wyvec-linux-arm64.tar.xz; W=$PWD/$(find wyvec-linux-arm64 -name wyvec -type f)
-          for n in 0 64; do printf '.text\n.p2align 6\n.space %d\n.section .note.GNU-stack,"",%%progbits\n' $n > /tmp/pad$n.s; clang -c /tmp/pad$n.s -o /tmp/pad$n.o; done
+          gh release download v0.9.3 -R wyve-lang/wyve -p "wyvec-linux-arm64.tar.xz"; tar xf wyvec-linux-arm64.tar.xz; W=$PWD/$(find wyvec-linux-arm64 -name wyvec -type f)
+          for n in 0 64 512 1024; do printf '.text\n.p2align 6\n.space %d\n.section .note.GNU-stack,"",%%progbits\n' $n > /tmp/pad$n.s; clang -c /tmp/pad$n.s -o /tmp/pad$n.o; done
           printf '%s\n' '#!/bin/sh' 'case " $* " in *" -c "*|*" --version "*|*" -dumpmachine "*) exec clang "$@";; esac' 'exec clang "$PAD" "$@"' > /tmp/linked.sh; chmod +x /tmp/linked.sh
           cp them/engine/bench.py versions/bench_ref.py; sudo ln -s $PWD/versions /w; B=; for v in $(cat versions/which.txt); do
             git -C wyve checkout -q $v; (cd wyve && mkdir -p build && "$W" run selfhost/scripts/build.wyv --release -- "$W" build/wyvec-$v)
-            for pad in 0 64; do
+            for pad in 0 64 512 1024; do
               (cd arena && PAD=/tmp/pad$pad.o WYVE_CLANG=/tmp/linked.sh WYVE_CACHE= ../wyve/build/wyvec-$v exe main.wyv -o /tmp/$v-$pad); ls -l /tmp/$v-$pad; B=$B,/tmp/$v-$pad
             done
           done
           for k in 1 2 3; do for v in $(cat versions/which.txt); do /usr/bin/time -f "BUILD $v %e s" env WYVE_CACHE= wyve/build/wyvec-$v exe arena/main.wyv -o /tmp/b; done; done
-          for n in 1 3 30 300 3000 300000; do sed "s/ROUNDS/$n/g" versions/short.wyv > s$n.wyv; for v in $(cat versions/which.txt); do for pad in 0 64; do
+          for n in 1 3 30 300 3000 300000; do sed "s/ROUNDS/$n/g" versions/short.wyv > s$n.wyv; for v in $(cat versions/which.txt); do for pad in 0 64 512 1024; do
             PAD=/tmp/pad$pad.o WYVE_CLANG=/tmp/linked.sh WYVE_CACHE= wyve/build/wyvec-$v exe s$n.wyv -o /tmp/s$n-$v-$pad; for k in 1 2 3 4 5; do /usr/bin/time -f "SHORT $n $v $pad %e s %M KB" /tmp/s$n-$v-$pad; done; done; done; done
           for k in 1 2 3; do echo "ROUND $k"; python3 versions/lin4.py ${B#,}; done
