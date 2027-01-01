@@ -1,0 +1,19 @@
+name: dicts
+on: {push: {branches: [small-dicts]}}
+permissions: {contents: read}
+jobs:
+  time:
+    strategy: {fail-fast: false, matrix: {machine: [ubuntu-24.04, ubuntu-24.04-arm], n: [1, 2, 3, 4], exclude: [{machine: ubuntu-24.04-arm, n: 3}, {machine: ubuntu-24.04-arm, n: 4}]}}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: wyve-lang/wyve, path: wyve, ref: json-faster}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          lscpu | grep 'Model name'
+          a=$(uname -m); [ $a = aarch64 ] && a=arm64
+          gh release download v0.8.1 -R wyve-lang/wyve -p "wyvec-linux-$a.tar.xz"; tar xf wyvec-linux-$a.tar.xz; W=$PWD/$(find wyvec-linux-$a -name wyvec -type f)
+          (cd wyve && mkdir -p build && "$W" run selfhost/scripts/build.wyv --release -- "$W" build/wyvec)
+          python3 dicts/run.py wyve/build/wyvec wyve/rattle/wyve/src/sources

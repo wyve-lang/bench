@@ -1,0 +1,24 @@
+// A dictionary with whole numbers as keys that stays as large as it is: one key goes, another one comes.
+// `random`: any of them goes. `oldest`: the one that came first goes, as in a cache. `same`: a key goes and comes again at once.
+int main(void)
+{
+    for (UInteger n in @[3, 7, 12, 30, 100, 400, 1000, 3000, 7000]) {
+        for (int kind = 0; kind < 3; kind++) {
+            double best = 1e9; UInt64 sum = 0;
+            for (int again = 0; again < 7; again++) { @autoreleasepool {
+                MutableDictionary<UInteger, UInteger> *d = [MutableDictionary dictionary]; MutableArray<UInteger> *all = [MutableArray array]; UInt64 x = 88172645463325252;
+                for (UInteger i = 0; i < n; i++) { x ^= (x << 13 & 0xFFFFFFFFFFFFFFFF); x ^= x >> 7; x ^= (x << 17 & 0xFFFFFFFFFFFFFFFF); UInteger k = (UInteger)(x >> 40); d[k] = i; [all addObject:k]; }
+                UInteger rounds = 200000; UInteger at = 0; Date *t0 = [Date date];
+                for (UInteger r = 0; r < rounds; r++) {
+                    x ^= (x << 13 & 0xFFFFFFFFFFFFFFFF); x ^= x >> 7; x ^= (x << 17 & 0xFFFFFFFFFFFFFFFF);
+                    UInteger i = kind == 1 ? at : (UInteger)(x >> 20) % n; at += 1; if (at == n) { at = 0; }
+                    UInteger old = all[i]; UInteger k = kind == 2 ? old : (UInteger)(x >> 40); [d removeObjectForKey:old]; d[k] = r; all[i] = k;
+                }
+                Date *t1 = [Date date]; double ns = [t1 timeIntervalSinceDate:t0] * 1e9 / (double)rounds; if (ns < best) { best = ns; }
+                for (UInteger k in d) { sum = (sum * 31 + (UInt64)k + (UInt64)d[k]) & 0xFFFFFFFF; }
+            } }
+            Log(@"%zu %d %.2f %08llx", n, kind, best, sum);
+        }
+    }
+    return 0;
+}
