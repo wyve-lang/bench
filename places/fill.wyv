@@ -1,0 +1,6 @@
+#import "Kit.wyv"
+int main(void)
+{
+Dice *dice = [Dice diceWithSeed:7]; MutableDictionary<String *, UInt32> *counts = [MutableDictionary dictionary]; for (UInteger i = 0; i < 500000; i++) { counts[[dice word]] += 1; } Log(@"%zu", counts.count);
+    return 0;
+}

@@ -1,0 +1,12 @@
+@interface K
++ (String *)key:(UInteger)i;
+@end
+@implementation K
++ (String *)key:(UInteger)i { MutableString *s = [MutableString string]; for (UInteger k = 0; k < 6; k++) { [s appendFormat:@"%c", (int)(97 + (i >> (4 * k) & 15))]; } return s; }
+@end
+int main(void)
+{
+    MutableDictionary<String *, UInt32> *counts = [MutableDictionary dictionary];
+for (UInteger i = 0; i < 300000; i++) { counts[[K key:i % 7]] += 1; } Log(@"%zu", counts.count);
+    return 0;
+}
