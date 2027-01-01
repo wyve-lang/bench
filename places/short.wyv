@@ -1,0 +1,26 @@
+int main(void)
+{
+    UInteger total = 0;
+    Array<UInteger> *sizes = @[3, 10, 30, 100, 300, 3000];
+    for (UInteger n in sizes) {
+        MutableArray<Byte> *b = [MutableArray arrayWithLength:n];
+        for (UInteger i = 0; i < n; i++) { b[i] = (Byte)((i * 13 + 5) & 255); }
+        double best = 1e9;
+        for (int r = 0; r < 9; r++) {
+            Date *t = [Date date];
+            for (int k = 0; k < 20000; k++) {
+                @autoreleasepool {
+                    Data *d = [Data dataWithBytes:b length:n];
+                    String *s = [d base64EncodedString];
+                    Result<Data *> *back = [Data dataWithBase64EncodedString:s];
+                    if (back.ok) { total += back.value.length + s.length; }
+                }
+            }
+            double took = [[Date date] timeIntervalSinceDate:t] / 20000.0 * 1e9;
+            if (took < best) { best = took; }
+        }
+        Log(@"%zu bytes: %.0f ns", n, best);
+    }
+    Log(@"%zu", total);
+    return 0;
+}
