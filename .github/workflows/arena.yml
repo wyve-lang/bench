@@ -1,0 +1,49 @@
+name: Arena
+on:
+  workflow_dispatch:
+    inputs:
+      wyve: { description: 'Commit of wyve-lang/wyve', required: true }
+      others: { description: 'Who else, by the names of their folders', default: 'c rust go' }
+      rounds: { default: '3' }
+permissions: { contents: read }
+jobs:
+  fight:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: bench }
+      - uses: actions/checkout@v4
+        with: { repository: CompilerBench/leaderboards, path: them }
+      - uses: actions/checkout@v4
+        with: { repository: wyve-lang/wyve, path: wyve, ref: '${{ inputs.wyve }}' }
+      - name: Build wyvec
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download v0.8.1 -R wyve-lang/wyve -p 'wyvec-linux-arm64.tar.xz'
+          tar xf wyvec-linux-arm64.tar.xz; W=$PWD/$(find wyvec-linux-arm64 -name wyvec -type f)
+          (cd wyve && mkdir -p build && "$W" run selfhost/scripts/build.wyv --release -- "$W" build/wyvec)
+      - name: Put ours in
+        run: |
+          cp -R bench/arena them/fighters/wyve
+          cp wyve/build/wyvec them/fighters/wyve/wyvec
+          cd them
+          # this wyvec, where the Dockerfile fetches a release
+          python3 - <<'P'
+          import re
+          p = 'fighters/wyve/Dockerfile'; s = open(p).read()
+          s = re.sub(r'FROM debian:trixie-slim AS toolchain\n.*?\n\n', 'FROM debian:trixie-slim AS toolchain\nCOPY wyvec /usr/local/bin/wyvec\n\n', s, flags=re.S); open(p, 'w').write(s)
+          p = 'engine/filetypes.py'; s = open(p).read()
+          if '.wyv' not in s: s = s.replace('".grace", ".odin")}', '".grace", ".odin", ".wyv")}'); open(p, 'w').write(s)
+          s = open(p).read().replace('NOT_SOURCE = {', 'NOT_SOURCE = {"wyvec", '); open(p, 'w').write(s)
+          P
+          hew grep 'NOT_SOURCE =' engine/code.py; hew fighters/wyve/Dockerfile --head 4
+      - name: Fight
+        env: { OTHERS: '${{ inputs.others }}', ROUNDS: '${{ inputs.rounds }}', PYTHONDONTWRITEBYTECODE: '1' }
+        run: |
+          cd them; set -o pipefail; lscpu | grep 'Model name'
+          python3 arena.py fight wyve $OTHERS --docker --rounds "$ROUNDS" --all-must-show --out ../numbers.json | tee ../result.md
+          cat ../result.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: numbers, path: numbers.json, if-no-files-found: warn }
