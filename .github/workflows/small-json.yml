@@ -1,0 +1,23 @@
+name: small JSON
+on: {push: {branches: [measure-small-json]}}
+permissions: {contents: read}
+jobs:
+  time:
+    runs-on: ${{ matrix.on }}
+    strategy: {fail-fast: false, matrix: {on: [ubuntu-24.04, ubuntu-24.04-arm], n: [1, 2]}}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: wyve-lang/wyve, path: wyve, fetch-depth: 0}
+      - env: {GH_TOKEN: '${{ github.token }}', BEFORE: '70c00987', AFTER: 'f0911287'}
+        run: |
+          lscpu | grep 'Model name'; clang --version | sed -n 1p; case $(uname -m) in aarch64) m=arm64;; *) m=x86_64;; esac
+          gh release download v0.9.1 -R wyve-lang/wyve -p "wyvec-linux-$m.tar.xz"; tar xf wyvec-linux-$m.tar.xz; W=$PWD/$(find wyvec-linux-$m -name wyvec -type f)
+          for n in 0 64; do printf '.text\n.p2align 6\n.space %d\n.section .note.GNU-stack,"",%%progbits\n' $n > /tmp/pad$n.s; clang -c /tmp/pad$n.s -o /tmp/pad$n.o; done
+          printf '%s\n' '#!/bin/sh' 'case " $* " in *" -c "*|*" --version "*|*" -dumpmachine "*) exec clang "$@";; esac' 'exec clang "$PAD" "$@"' > /tmp/linked.sh; chmod +x /tmp/linked.sh
+          for v in $BEFORE $AFTER; do
+            git -C wyve checkout -q $v; (cd wyve && mkdir -p build && "$W" run selfhost/scripts/build.wyv --release -- "$W" build/wyvec-$v)
+            for pad in 0 64; do (cd small-json && PAD=/tmp/pad$pad.o WYVE_CLANG=/tmp/linked.sh WYVE_CACHE= ../wyve/build/wyvec-$v exe main.wyv -o /tmp/$v-$pad); done
+          done
+          bash small-json/time.sh $BEFORE $AFTER
