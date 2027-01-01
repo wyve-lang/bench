@@ -24,4 +24,4 @@ jobs:
           tar xf wyvec-linux-$A.tar.xz; W=$PWD/$(find wyvec-linux-$A -name wyvec -type f)
           for d in before now; do (cd $d && mkdir -p build && "$W" run selfhost/scripts/build.wyv --release -- "$W" build/wyvec) & done; wait
           ls -la before/build/wyvec now/build/wyvec
-      - run: bash bench/places/two.sh $PWD/before/build/wyvec $PWD/now/build/wyvec
+      - run: bash bench/places/pad.sh $PWD/before/build/wyvec $PWD/now/build/wyvec
