@@ -34,7 +34,8 @@ jobs:
           p = 'fighters/wyve/Dockerfile'; s = open(p).read()
           s = re.sub(r'FROM debian:trixie-slim AS toolchain\n.*?\n\n', 'FROM debian:trixie-slim AS toolchain\nCOPY wyvec /usr/local/bin/wyvec\n\n', s, flags=re.S); open(p, 'w').write(s)
           p = 'engine/filetypes.py'; s = open(p).read()
-          if '.wyv' not in s: s = s.replace('".grace", ".odin")}', '".grace", ".odin", ".wyv")}'); open(p, 'w').write(s)
+          if '.wyv' not in s: s = s.replace('".odin")}', '".odin", ".wyv")}', 1); open(p, 'w').write(s)
+          assert '.wyv' in s, 'they have changed engine/filetypes.py'
           s = open(p).read().replace('NOT_SOURCE = {', 'NOT_SOURCE = {"wyvec", '); open(p, 'w').write(s)
           P
       - name: Fight
