@@ -1,7 +1,0 @@
-#import "Kit.wyv"
-#import "Digest.wyv"
-int main(void)
-{
-    UInt32 t = 0; for (UInt32 i = 0; i < 1000; i++) { @autoreleasepool { t ^= [Digest run:i count:400000 rounds:2000]; } }
-    Log(@"%x", t); return 0;
-}
