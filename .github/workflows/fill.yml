@@ -1,0 +1,18 @@
+name: fill
+on: {push: {branches: [fill-bytes]}}
+permissions: {contents: read}
+jobs:
+  time:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: wyve-lang/wyve, path: wyve, ref: develop}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          lscpu | grep 'Model name'; clang --version | sed -n 1p
+          gh release download v0.8.1 -R wyve-lang/wyve -p "wyvec-linux-arm64.tar.xz"; tar xf wyvec-linux-arm64.tar.xz; W=$PWD/$(find wyvec-linux-arm64 -name wyvec -type f)
+          (cd wyve && mkdir -p build && "$W" run selfhost/scripts/build.wyv --release -- "$W" build/wyvec)
+          clang -O2 fill/once.c -o once; cd fill
+          for k in Digest D2 D4 D5 D6; do ../wyve/build/wyvec exe m$k.wyv -o $k; ./$k; ../once 5 ./$k; done
