@@ -15,7 +15,7 @@ jobs:
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           lscpu | grep 'Model name'; clang --version | sed -n 1p
-          gh release download v0.9.0 -R wyve-lang/wyve -p "wyvec-linux-arm64.tar.xz"; tar xf wyvec-linux-arm64.tar.xz; W=$PWD/$(find wyvec-linux-arm64 -name wyvec -type f)
+          gh release download v0.9.1 -R wyve-lang/wyve -p "wyvec-linux-arm64.tar.xz"; tar xf wyvec-linux-arm64.tar.xz; W=$PWD/$(find wyvec-linux-arm64 -name wyvec -type f)
           cp them/engine/bench.py versions/bench_ref.py; sudo ln -s $PWD/versions /w; B=; for v in $(cat versions/which.txt); do
             git -C wyve checkout -q $v; (cd wyve && mkdir -p build && "$W" run selfhost/scripts/build.wyv --release -- "$W" build/wyvec-$v)
             (cd arena && WYVE_CACHE=/tmp/c-$v ../wyve/build/wyvec-$v exe main.wyv -o /tmp/$v); ls -l /tmp/$v; B=$B,/tmp/$v
