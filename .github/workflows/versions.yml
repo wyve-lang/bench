@@ -1,5 +1,5 @@
-name: versions
-on: {push: {branches: [three-versions]}}
+name: padded
+on: {push: {branches: [padded]}}
 permissions: {contents: read}
 jobs:
   time:
@@ -16,8 +16,13 @@ jobs:
         run: |
           lscpu | grep 'Model name'; clang --version | sed -n 1p
           gh release download v0.9.1 -R wyve-lang/wyve -p "wyvec-linux-arm64.tar.xz"; tar xf wyvec-linux-arm64.tar.xz; W=$PWD/$(find wyvec-linux-arm64 -name wyvec -type f)
+          for n in 0 64; do printf '.text\n.p2align 6\n.space %d\n.section .note.GNU-stack,"",%%progbits\n' $n > /tmp/pad$n.s; clang -c /tmp/pad$n.s -o /tmp/pad$n.o; done
+          printf '%s\n' '#!/bin/sh' 'case " $* " in *" -c "*|*" --version "*|*" -dumpmachine "*) exec clang "$@";; esac' 'exec clang "$PAD" "$@"' > /tmp/linked.sh; chmod +x /tmp/linked.sh
           cp them/engine/bench.py versions/bench_ref.py; sudo ln -s $PWD/versions /w; B=; for v in $(cat versions/which.txt); do
             git -C wyve checkout -q $v; (cd wyve && mkdir -p build && "$W" run selfhost/scripts/build.wyv --release -- "$W" build/wyvec-$v)
-            (cd arena && WYVE_CACHE=/tmp/c-$v ../wyve/build/wyvec-$v exe main.wyv -o /tmp/$v); ls -l /tmp/$v; B=$B,/tmp/$v
+            for pad in 0 64; do
+              (cd arena && PAD=/tmp/pad$pad.o WYVE_CLANG=/tmp/linked.sh WYVE_CACHE= ../wyve/build/wyvec-$v exe main.wyv -o /tmp/$v-$pad); ls -l /tmp/$v-$pad; B=$B,/tmp/$v-$pad
+            done
           done
+          for k in 1 2 3; do for v in $(cat versions/which.txt); do /usr/bin/time -f "BUILD $v %e s" env WYVE_CACHE= wyve/build/wyvec-$v exe arena/main.wyv -o /tmp/b; done; done
           for k in 1 2 3; do echo "ROUND $k"; python3 versions/lin4.py ${B#,}; done
