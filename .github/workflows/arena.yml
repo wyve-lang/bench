@@ -37,7 +37,6 @@ jobs:
           if '.wyv' not in s: s = s.replace('".grace", ".odin")}', '".grace", ".odin", ".wyv")}'); open(p, 'w').write(s)
           s = open(p).read().replace('NOT_SOURCE = {', 'NOT_SOURCE = {"wyvec", '); open(p, 'w').write(s)
           P
-          hew grep 'NOT_SOURCE =' engine/code.py; hew fighters/wyve/Dockerfile --head 4
       - name: Fight
         env: { OTHERS: '${{ inputs.others }}', ROUNDS: '${{ inputs.rounds }}', PYTHONDONTWRITEBYTECODE: '1' }
         run: |
