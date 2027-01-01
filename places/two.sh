@@ -1,9 +1,6 @@
-# ./two.sh BEFORE NOW: peak memory and the best time of two compilers' programs
-set -e; cd "$(dirname "$0")"; T=$(mktemp -d); lscpu | grep 'Model name'; clang -O1 peak.c -o $T/peak
-for w in before:$1 now:$2; do for p in fill look loops many; do ${w#*:} exe $p.wyv -o $T/$p-${w%%:*}; done; ${w#*:} exe a2/main.wyv -o $T/a-${w%%:*}; done
-printf '' > /tmp/in
-for r in 1 2 3; do for p in fill look many; do printf '%-18s' $p; for w in before now; do $T/peak $T/$p-$w; done; echo; done; done
-for w in before now; do /usr/bin/time -f "many $w: %F large and %R small faults, %U s user, %S s system" $T/many-$w > /dev/null; done
-sudo sysctl -q kernel.perf_event_paranoid=0 2>/dev/null || true
-for r in 1 2 3; do for w in before now; do echo "loops $w $($T/loops-$w | tr '\n' ' ')"; done; done
-for j in "words 7 50000" "words 7 500000" "json 7 2000" "json 7 20000" "csv 7 20000" "csv 7 200000" "sort 7 100000" "markdown 7 2000" "markdown 7 20000" "squeeze 7 2000" "snapshots 7 2000" "lru 7 20000"; do for r in 1 2; do printf "$j\n\n" > /tmp/in; printf '%-18s' "$j"; for w in before now; do $T/peak $T/a-$w; done; echo; done; done
+set -e; cd "$(dirname "$0")"; T=$(mktemp -d); lscpu | grep 'Model name'; clang -O1 peak.c -o $T/peak; which strace || sudo apt-get install -y -q strace > /dev/null 2>&1
+for w in before:$1 now:$2; do ${w#*:} exe a2/main.wyv -o $T/a-${w%%:*}; done
+for j in "words 7 50000" "markdown 7 20000"; do printf "$j\n\n" > /tmp/in
+for w in before now before now; do $T/peak $T/a-$w; /usr/bin/time -f "$j $w: %R faults %U %S" $T/a-$w < /tmp/in > /dev/null; done
+for w in before now; do strace -o $T/s-$w $T/a-$w < /tmp/in > /dev/null; echo "CALLS $w"; cut -d'(' -f1 $T/s-$w | sort | uniq -c | sort -rn | head -8; done
+echo "TRACE now"; grep -v 'openat\|read(\|fstat\|mprotect' $T/s-now | tail -45; echo "TRACE before"; grep -v 'openat\|read(\|fstat\|mprotect' $T/s-before | tail -25; done
