@@ -13,6 +13,6 @@
 int main(void)
 {
     UInteger sum = 0;
-    for (UInteger k = 0; k < 9000000 / ROUNDS; k++) { @autoreleasepool { sum += [Short rounds:ROUNDS]; } }
+    for (UInteger k = 0; k < 180000000 / ROUNDS; k++) { @autoreleasepool { sum += [Short rounds:ROUNDS]; } }
     Log(@"%zu", sum); return 0;
 }
