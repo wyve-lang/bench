@@ -1,0 +1,44 @@
+@interface B
++ (void)time:(String *)name many:(UInteger)many run:(UInteger (^)(UInteger))run;
++ (UInteger)few:(UInteger)n seed:(UInteger)q;
++ (UInteger)split:(String *)s;
++ (UInteger)numbers:(UInteger)n;
++ (UInteger)keys:(UInteger)n;
+@end
+@implementation B
++ (void)time:(String *)name many:(UInteger)many run:(UInteger (^)(UInteger))run
+{
+    double best = 1e9; UInteger total = 0;
+    for (int r = 0; r < 9; r++) { Date *t = [Date date]; for (UInteger k = 0; k < many; k++) { total += run(k); } double took = [[Date date] timeIntervalSinceDate:t] / (double)many * 1e9; if (took < best) { best = took; } }
+    Log(@"%@ %.0f %zu", name, best, total % 10);
+}
++ (UInteger)few:(UInteger)n seed:(UInteger)q
+{
+    MutableArray<UInteger> *all = [MutableArray array];
+    for (UInteger i = 0; i < n; i++) { String *w = [String stringWithFormat:@"%zu", i + q]; [all addObject:w.length]; }
+    return all.count + all[n - 1];
+}
++ (UInteger)split:(String *)s
+{
+    MutableArray<UInteger> *all = [MutableArray array]; UInteger from = 0;
+    for (UInteger i = 0; i < s.length; i++) { if (s[i] == ' ') { String *w = [[s substringWithRange:(Range){from, i - from}] uppercaseString]; [all addObject:w.length + (UInteger)w[0]]; from = i + 1; } }
+    return all.count + all[0];
+}
++ (UInteger)numbers:(UInteger)n
+{
+    MutableArray<UInteger> *all = [MutableArray array];
+    for (UInteger i = 0; i < n; i++) { [all addObject:i * 3]; }
+    return all.count + all[n / 2];
+}
++ (UInteger)keys:(UInteger)n
+{
+    MutableDictionary<String *, UInteger> *d = [MutableDictionary dictionary];
+    for (UInteger i = 0; i < n; i++) { d[[String stringWithFormat:@"k%zu", i % 50]] += i; }
+    return d.count + d[@"k7"];
+}
+@end
+int main(void)
+{
+    [B time:@"few300000" many:3 run:^(UInteger k) { return [B few:300000 seed:k]; }];
+    return 0;
+}
