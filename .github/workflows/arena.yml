@@ -7,7 +7,8 @@ on:
 permissions: { contents: read }
 jobs:
   places:
-    runs-on: ubuntu-24.04-arm
+    strategy: { fail-fast: false, matrix: { on: [ubuntu-24.04-arm, ubuntu-24.04] } }
+    runs-on: ${{ matrix.on }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -18,8 +19,9 @@ jobs:
         with: { repository: wyve-lang/wyve, path: now, ref: '${{ inputs.now }}' }
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release download v0.8.1 -R wyve-lang/wyve -p 'wyvec-linux-arm64.tar.xz'
-          tar xf wyvec-linux-arm64.tar.xz; W=$PWD/$(find wyvec-linux-arm64 -name wyvec -type f)
+          A=$([ "$(uname -m)" = aarch64 ] && echo arm64 || echo x86_64)
+          gh release download v0.9.0 -R wyve-lang/wyve -p "wyvec-linux-$A.tar.xz"
+          tar xf wyvec-linux-$A.tar.xz; W=$PWD/$(find wyvec-linux-$A -name wyvec -type f)
           for d in before now; do (cd $d && mkdir -p build && "$W" run selfhost/scripts/build.wyv --release -- "$W" build/wyvec) & done; wait
           ls -la before/build/wyvec now/build/wyvec
-      - run: bash bench/places/run.sh $PWD/before/build/wyvec $PWD/now/build/wyvec $PWD/now/rattle/wyve/src/sources
+      - run: bash bench/places/two.sh $PWD/before/build/wyvec $PWD/now/build/wyvec

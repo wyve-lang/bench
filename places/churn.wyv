@@ -1,0 +1,10 @@
+int main(void)
+{
+    UInteger n = 1000000; MutableArray<String *> *parts = [MutableArray array];
+    for (UInteger i = 0; i < n; i++) { [parts addObject:[String stringWithFormat:@"%zu", i]]; }
+    String *all = [parts componentsJoinedByString:@","];
+    Array<String *> *back = [all componentsSeparatedByString:@","];
+    UInteger s = 0; for (String *x in back) { s += x.length; }
+    Log(@"%zu %zu %zu", all.length, back.count, s);
+    return 0;
+}
