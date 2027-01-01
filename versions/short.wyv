@@ -1,0 +1,18 @@
+@interface Short : Object
++ (UInteger)rounds:(UInteger)n;
+@end
+@implementation Short
++ (UInteger)rounds:(UInteger)n
+{
+    UInteger sum = 0; MutableArray<UInteger> *all = [MutableArray array];
+    for (UInteger i = 0; i < n; i++) { String *s = [String stringWithFormat:@"%zu a line of some length", i]; [all addObject:s.length]; }
+    for (UInteger x in all) { sum += x; }
+    return sum;
+}
+@end
+int main(void)
+{
+    UInteger sum = 0;
+    for (UInteger k = 0; k < 9000000 / ROUNDS; k++) { @autoreleasepool { sum += [Short rounds:ROUNDS]; } }
+    Log(@"%zu", sum); return 0;
+}

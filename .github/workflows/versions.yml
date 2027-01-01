@@ -25,4 +25,6 @@ jobs:
             done
           done
           for k in 1 2 3; do for v in $(cat versions/which.txt); do /usr/bin/time -f "BUILD $v %e s" env WYVE_CACHE= wyve/build/wyvec-$v exe arena/main.wyv -o /tmp/b; done; done
+          for n in 1 3 30 300 3000 300000; do sed "s/ROUNDS/$n/g" versions/short.wyv > s$n.wyv; for v in $(cat versions/which.txt); do for pad in 0 64; do
+            PAD=/tmp/pad$pad.o WYVE_CLANG=/tmp/linked.sh WYVE_CACHE= wyve/build/wyvec-$v exe s$n.wyv -o /tmp/s$n-$v-$pad; for k in 1 2 3 4 5; do /usr/bin/time -f "SHORT $n $v $pad %e s %M KB" /tmp/s$n-$v-$pad; done; done; done; done
           for k in 1 2 3; do echo "ROUND $k"; python3 versions/lin4.py ${B#,}; done
