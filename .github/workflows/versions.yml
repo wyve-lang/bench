@@ -3,8 +3,8 @@ on: {push: {branches: [padded]}}
 permissions: {contents: read}
 jobs:
   time:
-    runs-on: ubuntu-24.04-arm
-    strategy: {fail-fast: false, matrix: {n: [1, 2, 3]}}
+    runs-on: ubuntu-24.04
+    strategy: {fail-fast: false, matrix: {n: [1, 2]}}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -15,7 +15,7 @@ jobs:
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           lscpu | grep 'Model name'; clang --version | sed -n 1p
-          gh release download v0.9.4 -R wyve-lang/wyve -p "wyvec-linux-arm64.tar.xz"; tar xf wyvec-linux-arm64.tar.xz; W=$PWD/$(find wyvec-linux-arm64 -name wyvec -type f)
+          gh release download v0.9.4 -R wyve-lang/wyve -p "wyvec-linux-x86_64.tar.xz"; tar xf wyvec-linux-x86_64.tar.xz; W=$PWD/$(find wyvec-linux-x86_64 -name wyvec -type f)
           for n in 0 64 512 1024; do printf '.text\n.p2align 6\n.space %d\n.section .note.GNU-stack,"",%%progbits\n' $n > /tmp/pad$n.s; clang -c /tmp/pad$n.s -o /tmp/pad$n.o; done
           printf '%s\n' '#!/bin/sh' 'case " $* " in *" -c "*|*" --version "*|*" -dumpmachine "*) exec clang "$@";; esac' 'exec clang "$PAD" "$@"' > /tmp/linked.sh; chmod +x /tmp/linked.sh
           cp them/engine/bench.py versions/bench_ref.py; sudo ln -s $PWD/versions /w; B=; for v in $(cat versions/which.txt); do
